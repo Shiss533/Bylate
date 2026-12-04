@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}{% if mode == 'add' %}Добавление слова{% else %}Редактирование слова{% endif %} — Китайский словарь{% endblock %}
+
+{% block content %}
+<h4 class="mb-3">
+    {% if mode == 'add' %}
+        Дадаць новае слова
+    {% else %}
+        Рэдагаваць слова
+    {% endif %}
+</h4>
+
+<div class="card shadow-sm">
+    <div class="card-body">
+        <form method="post" action="{% if mode == 'add' %}{{ url_for('add_word') }}{% else %}{{ url_for('edit_word', entry_id=entry_id) }}{% endif %}">
+            <div class="mb-3">
+                <label class="form-label">Іерогліф</label>
+                <input type="text" class="form-control" name="hanzi" value="{{ hanzi }}" required
+                       {% if mode == 'edit' %}{% endif %}>
+                <div class="form-text"> </div>
+            </div>
+            <div class="mb-3">
+                <label class="form-label">Піньінь</label>
+                <input type="text" class="form-control" name="pinyin" value="{{ pinyin }}">
+            </div>
+            <div class="mb-3">
+                <label class="form-label">Пераклад / значэнне</label>
+                <textarea class="form-control" name="definition" rows="3">{{ definition }}</textarea>
+            </div>
+
+            {% if mode == 'add' %}
+                <div class="alert alert-secondary small">
+                    Запіс будзе захаваны ў асноўны слоўнік.
+                </div>
+            {% endif %}
+
+            <button type="submit" class="btn btn-primary">💾 Захаваць</button>
+            <a href="{{ url_for('index') }}" class="btn btn-outline-secondary">Скасаваць</a>
+        </form>
+    </div>
+</div>
+{% endblock %}

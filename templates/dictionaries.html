@@ -1,0 +1,120 @@
+{% extends "base.html" %}
+{% block title %}Слоўнікі — Кітайскі слоўнічак{% endblock %}
+
+{% block content %}
+<h4 class="mb-3">Кіраванне слоўнікамі</h4>
+
+<div class="card shadow-sm mb-4">
+    <div class="card-body table-responsive">
+        <table class="table align-middle">
+            <thead>
+                <tr>
+                    <th>Назва</th>
+                    <th>Прыярытэт</th>
+                    <th>Запісаў</th>
+                    <th>Крыніца</th>
+                    <th>Дзеянні</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for d in dicts %}
+                <tr>
+                    <td>{{ d.name }}</td>
+                    <td>{{ d.priority }}</td>
+                    <td>{{ d.cnt }}</td>
+                    <td style="min-width: 220px;">
+                        <!-- Небольшое поле для указания авторства словаря (чей словарь, какого года) -->
+                        <form action="{{ url_for('dictionaries_update_copyright', dict_id=d.id) }}" method="post" class="d-flex gap-1">
+                            <input type="text" name="copyright" value="{{ d.copyright or '' }}"
+                                   class="form-control form-control-sm" placeholder=" ">
+                            <button type="submit" class="btn btn-sm btn-outline-secondary">💾</button>
+                        </form>
+                    </td>
+                    <td>
+                        <div class="d-flex flex-wrap gap-2">
+                            <!-- Изменение приоритета -->
+                            <form action="{{ url_for('dictionaries_change_priority', dict_id=d.id) }}" method="post" class="d-flex gap-1">
+                                <input type="number" name="priority" value="{{ d.priority }}" min="1" step="1" class="form-control form-control-sm" style="width: 80px;">
+                                <button type="submit" class="btn btn-sm btn-outline-primary">Змяніць прыярытэт</button>
+                            </form>
+
+                            <!-- Удаление словаря (нельзя для priority=1) -->
+                            {% if d.priority != 1 %}
+                            <form action="{{ url_for('dictionaries_delete', dict_id=d.id) }}" method="post"
+                                  onsubmit="return confirm('Вы ўпэўнены? Усе запісы гэтага слоўніка будуць выдалены назаўсёды.');">
+                                <button type="submit" class="btn btn-sm btn-outline-danger">Выдаліць</button>
+                            </form>
+                            {% else %}
+                                <span class="badge bg-secondary align-self-center">Асноўны (абаронены)</span>
+                            {% endif %}
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="card shadow-sm">
+    <div class="card-body">
+        <h5 class="card-title">Дадаць новы слоўнік</h5>
+        <form action="{{ url_for('dictionaries_add') }}" method="post" class="row g-2">
+            <div class="col-md-4">
+                <input type="text" name="name" class="form-control" placeholder="Назва слоўніка" required>
+            </div>
+            <div class="col-md-2">
+                <input type="number" name="priority" class="form-control" placeholder="Прыярытэт" min="1" step="1" required>
+            </div>
+            <div class="col-md-4">
+                <input type="text" name="copyright" class="form-control" placeholder="Крыніца (неабавязкова)">
+            </div>
+            <div class="col-md-2">
+                <button type="submit" class="btn btn-primary w-100">Дадаць</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="card shadow-sm mt-4">
+    <div class="card-body">
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+            <h5 class="card-title mb-0">Рэзервовыя копіі базы дадзеных</h5>
+            <form action="{{ url_for('backup_now') }}" method="post">
+                <button type="submit" class="btn btn-sm btn-outline-primary">Стварыць копію</button>
+            </form>
+        </div>
+        <p class="text-muted small mb-3">
+            Кожную ноч а 03:00 аўтаматычна ствараецца копія базы дадзеных
+            <code>backups/</code>. Цераз 30 дзён копіі выдаляюцца аўтаматычна.
+        </p>
+        {% if backups|length == 0 %}
+            <p class="text-muted">Рэзервовых копій пакуль што няма.</p>
+        {% else %}
+            <div class="table-responsive">
+                <table class="table table-sm align-middle">
+                    <thead>
+                        <tr>
+                            <th>Файл</th>
+                            <th>Дата стварэння</th>
+                            <th>Памер</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for b in backups[:10] %}
+                        <tr>
+                            <td><code>{{ b.name }}</code></td>
+                            <td>{{ b.modified }}</td>
+                            <td>{{ b.size_kb }} КБ</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% if backups|length > 10 %}
+                <p class="text-muted small">...і яшчэ {{ backups|length - 10 }} копій у backups/.</p>
+            {% endif %}
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

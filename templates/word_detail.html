@@ -1,0 +1,115 @@
+{% extends "base.html" %}
+{% block title %}{{ hanzi }} — Кітайскі слоўнічак{% endblock %}
+
+{% block content %}
+<h4 class="mb-3"><span class="fw-bold">{{ hanzi }}</span></h4>
+
+{% if entries|length == 0 %}
+    <div class="alert alert-info">
+        Слова не знойдзена.
+        <a href="{{ url_for('add_word', hanzi=hanzi) }}" class="alert-link">Дадаць?</a>
+    </div>
+{% endif %}
+
+{% for entry in entries %}
+    <div class="entry-block">
+        <div class="d-flex justify-content-between align-items-start flex-wrap">
+            <span class="badge bg-primary mb-2">Крыніца: {{ entry.dict_name }}</span>
+            {% if entry.priority == 1 %}
+                <div class="d-flex gap-2 mb-2">
+                    <a href="{{ url_for('entry_history', entry_id=entry.id) }}" class="btn btn-sm btn-outline-secondary">Гісторыя</a>
+                    <a href="{{ url_for('edit_word', entry_id=entry.id) }}" class="btn btn-sm btn-outline-secondary">Змяніць</a>
+                </div>
+            {% endif %}
+        </div>
+
+        <div class="row mt-2">
+            <div class="col-md-4 mb-2">
+                <div class="text-muted small">Іерогліф</div>
+                <div class="d-flex align-items-center gap-2">
+                    <span class="fs-4">{{ entry.hanzi }}</span>
+                    <button class="copy-btn" title="Скапіяваць"
+                            onclick="copyToClipboard('{{ entry.hanzi|e }}', this)">📋</button>
+                </div>
+            </div>
+            <div class="col-md-4 mb-2">
+                <div class="text-muted small">Піньінь</div>
+                <div class="d-flex align-items-center gap-2">
+                    <span>{{ (entry.pinyin | pinyin_marks) or '—' }}</span>
+                    {% if entry.pinyin %}
+                    <button class="copy-btn" title="Скапіяваць"
+                            onclick="copyToClipboard('{{ (entry.pinyin | pinyin_marks)|e }}', this)">📋</button>
+                    {% endif %}
+                </div>
+            </div>
+            <div class="col-md-4 mb-2">
+                <div class="text-muted small">Пераклад</div>
+                <div class="d-flex align-items-center gap-2">
+                    <span>{{ entry.definition or '—' }}</span>
+                    {% if entry.definition %}
+                    <button class="copy-btn" title="Скапіяваць"
+                            onclick="copyToClipboard('{{ entry.definition|e }}', this)">📋</button>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+{% endfor %}
+
+{% if decomposition %}
+<!-- Разбор по составу: справочная информация, показывается скромно,
+     чтобы не перетягивать внимание с основных определений выше -->
+<div class="mb-4">
+    <div class="text-muted small mb-2">Разбор па складзе</div>
+    <div class="decomposition-block">
+        {% for chunk, entry, is_unknown, dict_name in decomposition %}
+            {% if entry %}
+                <a href="{{ url_for('word_detail', hanzi=chunk) }}" class="decomp-item"
+                   title="Крыніца: {{ dict_name }}">
+                    <b>{{ entry.hanzi }}</b>
+                    {% if entry.pinyin %} {{ entry.pinyin | pinyin_marks }}{% endif %}
+                    {% if entry.definition %} — {{ entry.definition }}{% endif %}
+                </a>
+            {% elif is_unknown %}
+                <span class="decomp-unknown">{{ chunk }}</span>
+            {% else %}
+                <span class="decomp-unknown">{{ chunk }}</span>
+            {% endif %}
+        {% endfor %}
+    </div>
+</div>
+{% endif %}
+
+<hr class="my-4">
+
+<h5 class="mb-3">Прыклады</h5>
+
+{% if examples|length == 0 %}
+    <p class="text-muted">Прыкладаў з гэтым словам пакуль няма.</p>
+{% else %}
+    <div class="card shadow-sm">
+        <div class="card-body">
+            {% for ex in examples %}
+                <div class="example-item">
+                    <div class="fs-5">{{ ex.chinese_html }}</div>
+                    {% if ex.translation %}
+                        <div class="text-muted">{{ ex.translation }}</div>
+                    {% endif %}
+                </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    {% if has_more %}
+        <div class="text-center mt-3">
+            <a href="{{ url_for('word_detail', hanzi=hanzi, offset=offset + limit) }}" class="btn btn-outline-primary">
+                Паказаць яшчэ {{ limit }}
+            </a>
+        </div>
+    {% endif %}
+{% endif %}
+
+<div class="mt-4">
+    <a href="{{ url_for('index') }}" class="btn btn-outline-secondary">Вярнуцца</a>
+</div>
+{% endblock %}

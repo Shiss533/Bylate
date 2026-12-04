@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block title %}История изменений — {{ entry.hanzi }} — Китайский словарь{% endblock %}
+
+{% block content %}
+<h4 class="mb-3">Гісторыя змен: <span class="fw-bold">{{ entry.hanzi }}</span></h4>
+
+<div class="card shadow-sm mb-4">
+    <div class="card-body">
+        <div class="text-muted small mb-2">Бягучая версія</div>
+        <div class="row">
+            <div class="col-md-4"><b>{{ entry.hanzi }}</b></div>
+            <div class="col-md-4">{{ (entry.pinyin | pinyin_marks) or '—' }}</div>
+            <div class="col-md-4">{{ entry.definition or '—' }}</div>
+        </div>
+    </div>
+</div>
+
+{% if history_rows|length == 0 %}
+    <p class="text-muted">Змен пакуль не было — гісторыя пустая.</p>
+{% else %}
+    <div class="card shadow-sm">
+        <div class="card-body table-responsive">
+            <table class="table align-middle">
+                <thead>
+                    <tr>
+                        <th>Дата змены</th>
+                        <th>Іерогліф</th>
+                        <th>Піньінь</th>
+                        <th>Пераклад</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for h in history_rows %}
+                    <tr>
+                        <td class="text-muted small">{{ h.changed_at }}</td>
+                        <td>{{ h.hanzi }}</td>
+                        <td>{{ (h.pinyin | pinyin_marks) or '—' }}</td>
+                        <td>{{ h.definition or '—' }}</td>
+                        <td>
+                            <form action="{{ url_for('entry_history_restore', entry_id=entry.id, history_id=h.id) }}"
+                                  method="post"
+                                  onsubmit="return confirm('Аднавіць запіс да гэтай версіі? Бягучая версія будзе захавана ў гісторыю.');">
+                                <button type="submit" class="btn btn-sm btn-outline-primary">Аднавіць</button>
+                            </form>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+{% endif %}
+
+<div class="mt-4 d-flex gap-2">
+    <a href="{{ url_for('word_detail', hanzi=entry.hanzi) }}" class="btn btn-outline-secondary">Вярнуцца</a>
+    <a href="{{ url_for('edit_word', entry_id=entry.id) }}" class="btn btn-outline-primary">Змяніць</a>
+</div>
+{% endblock %}

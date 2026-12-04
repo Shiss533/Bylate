@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+{% block title %}Импорт / Экспорт — Китайский словарь{% endblock %}
+
+{% block content %}
+<h4 class="mb-3">Імпарт і экспарт дадзеных</h4>
+
+<ul class="nav nav-tabs mb-4">
+    <li class="nav-item">
+        <a class="nav-link {% if active_tab == 'import_dict' %}active{% endif %}" href="{{ url_for('import_dict') }}">
+            Імпарт слоўніка
+        </a>
+    </li>
+    <li class="nav-item">
+        <a class="nav-link {% if active_tab == 'export_dict' %}active{% endif %}" href="{{ url_for('export_dict') }}">
+            Экспарт слоўніка
+        </a>
+    </li>
+    <li class="nav-item">
+        <a class="nav-link {% if active_tab == 'import_examples' %}active{% endif %}" href="{{ url_for('import_examples') }}">
+            Імпарт прыкладаў
+        </a>
+    </li>
+</ul>
+
+{% if active_tab == 'import_dict' %}
+    <div class="card shadow-sm">
+        <div class="card-body">
+            <h5 class="card-title">Імпарт слоўніка ў фармаце CSV/TXT</h5>
+            <p class="text-muted small">
+                Фармат: <code>hanzi&nbsp;&#9;&nbsp;pinyin&nbsp;&#9;&nbsp;definition</code> (3 слупкі, раздзяленне табуляцыяй, без загалоўка).
+                Кадыроўка файла — utf-8-sig.
+            </p>
+            <form action="{{ url_for('import_dict') }}" method="post" enctype="multipart/form-data">
+                <div class="mb-3">
+                    <label class="form-label">Куды</label>
+                    <select name="dict_id" class="form-select" required>
+                        {% for d in dicts %}
+                            <option value="{{ d.id }}">{{ d.name }} (priority={{ d.priority }})</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Файл (CSV або TXT)</label>
+                    <input type="file" name="file" class="form-control" accept=".csv,.txt" required>
+                </div>
+                <div class="form-check mb-3">
+                    <input type="checkbox" class="form-check-input" id="reverse_columns" name="reverse_columns">
+                    <label class="form-check-label" for="reverse_columns">
+                        Зваротны парадак слупкоў: <code>слова &#9; транскрыпцыя &#9; іерогліф</code>
+                        <br><span class="text-muted small">
+                            Для беларуска-кітайскіх слоўнікаў. 
+                        </span>
+                    </label>
+                </div>
+                <button type="submit" class="btn btn-primary">Імпартаваць</button>
+            </form>
+        </div>
+    </div>
+
+{% elif active_tab == 'export_dict' %}
+    <div class="card shadow-sm">
+        <div class="card-body">
+            <h5 class="card-title">Экспарт слоўніка (у TXT)</h5>
+            <p class="text-muted small">
+                Файл будзе захаваны з раздзяленнем табуляцыяй.
+                Пры экспарце "ўсіх слоўнікаў" дадаецца слупок dict_name.
+            </p>
+            <form action="{{ url_for('export_dict') }}" method="post">
+                <div class="mb-3">
+                    <label class="form-label">Экспартаваць</label>
+                    <select name="dict_id" class="form-select">
+                        <option value="all">Усе слоўнікі</option>
+                        {% for d in dicts %}
+                            <option value="{{ d.id }}">{{ d.name }} (priority={{ d.priority }})</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <button type="submit" class="btn btn-primary">Спампаваць TXT</button>
+            </form>
+        </div>
+    </div>
+
+{% elif active_tab == 'import_examples' %}
+    <div class="card shadow-sm">
+        <div class="card-body">
+            <h5 class="card-title">Імпарт базы прыкладаў у фармаце CSV/TXT</h5>
+            <p class="text-muted small">
+                Фармат файла: <code>chinese_text&nbsp;&#9;&nbsp;translation</code> (2 слупкі, раздзяленне табуляцыяй, без загалоўка).
+                Кадыроўка файла — utf-8-sig.
+            </p>
+            <form action="{{ url_for('import_examples') }}" method="post" enctype="multipart/form-data">
+                <div class="mb-3">
+                    <label class="form-label">Файл (CSV або TXT)</label>
+                    <input type="file" name="file" class="form-control" accept=".csv,.txt" required>
+                </div>
+                <button type="submit" class="btn btn-primary">Імпартаваць</button>
+            </form>
+        </div>
+    </div>
+{% endif %}
+{% endblock %}

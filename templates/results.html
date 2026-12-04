@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% block title %}Рэзультаты пошуку — Кітайскі слоўнічак{% endblock %}
+
+{% block content %}
+<h4 class="mb-3">Рэзультат пошуку</h4>
+
+<div class="card shadow-sm mb-4">
+    <div class="card-body">
+        <p class="text-muted mb-2">Ваш запыт:</p>
+        <form action="{{ url_for('search') }}" method="post">
+            <div class="mb-2">
+                <textarea class="form-control fs-5" name="text" id="searchTextarea" rows="3" required>{{ original_text }}</textarea>
+            </div>
+            <div class="d-flex gap-2">
+                <button type="submit" class="btn btn-primary">Новы пошук</button>
+                <button type="button" class="btn btn-outline-secondary" onclick="document.getElementById('searchTextarea').value='';">
+                    Ачысціць пошук
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="card shadow-sm mb-4">
+    <div class="card-body">
+        {% for chunk, entry, is_unknown, dict_name in tokens %}
+            {% if entry %}
+                <!-- Найденное слово — кликабельная карточка -->
+                <a href="{{ url_for('word_detail', hanzi=chunk) }}" class="word-card">
+                    <div class="hanzi">{{ entry.hanzi }}</div>
+                    {% if entry.pinyin %}<div class="pinyin">{{ entry.pinyin | pinyin_marks }}</div>{% endif %}
+                    {% if entry.definition %}<div class="definition">{{ entry.definition }}</div>{% endif %}
+                    <div class="dict-label">Крыніца: {{ dict_name }}</div>
+                </a>
+            {% elif is_unknown %}
+                <!-- Неизвестный "словесный" символ -->
+                <div class="unknown-char">
+                    {{ chunk }}
+                    <a href="{{ url_for('add_word', hanzi=chunk) }}" class="add-btn btn btn-sm btn-danger">Дадаць</a>
+                </div>
+            {% else %}
+                <!-- Разделитель: пробел, пунктуация и т.п. -->
+                <span class="separator-char">{{ chunk }}</span>
+            {% endif %}
+        {% endfor %}
+    </div>
+</div>
+
+{% if inline_examples %}
+<!-- Примеры из базы, содержащие ровно введённую комбинацию (показывается только для
+     коротких запросов — до 10 символов — и только если такие примеры нашлись) -->
+<div class="card shadow-sm mb-4">
+    <div class="card-body">
+        <h6 class="text-muted mb-3">Прыклады</h6>
+        {% for ex in inline_examples %}
+            <div class="example-item">
+                <div class="fs-6">{{ ex.chinese_html }}</div>
+                {% if ex.translation %}<div class="text-muted small">{{ ex.translation }}</div>{% endif %}
+            </div>
+        {% endfor %}
+    </div>
+</div>
+{% endif %}
+
+<a href="{{ url_for('add_word') }}" class="btn btn-outline-primary">Дадаць слова</a>
+<a href="{{ url_for('index') }}" class="btn btn-outline-secondary">Новы пошук</a>
+
+<!-- Плавающая кнопка "Добавить слово" — видна при прокрутке страницы вниз -->
+<a href="{{ url_for('add_word') }}" class="floating-add-btn" title="Дадаць слова">➕</a>
+{% endblock %}

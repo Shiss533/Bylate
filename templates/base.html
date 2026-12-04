@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Кітайскі слоўнічак{% endblock %}</title>
+
+    <!-- Bootstrap 5 CDN (для мобильной адаптации) -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Bootstrap Icons для наглядной статистики -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+
+    <style>
+        /* Общие стили приложения */
+        body {
+            background-color: #f8f9fa;
+        }
+
+        /* Карточки найденных слов в результатах сегментации.
+           Фиксированная ширина — чтобы карточки в общем выводе выглядели
+           единообразно, независимо от длины определения (текст переносится
+           внутри карточки, а не растягивает её). */
+        .word-card {
+            display: inline-flex;
+            flex-direction: column;
+            vertical-align: top;
+            margin: 4px;
+            padding: 10px 14px;
+            border-radius: 10px;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
+            background: #ffffff;
+            text-decoration: none;
+            color: inherit;
+            transition: transform 0.15s ease, box-shadow 0.15s ease;
+            width: 220px;
+        }
+
+        .word-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 14px rgba(0, 0, 0, 0.15);
+            color: inherit;
+        }
+
+        .word-card .hanzi {
+            font-size: 1.3rem;
+            font-weight: 600;
+        }
+
+        .word-card .pinyin {
+            font-size: 0.85rem;
+            color: #6c757d;
+        }
+
+        .word-card .definition {
+            font-size: 0.85rem;
+            color: #495057;
+            white-space: normal;      /* разрешаем перенос строк */
+            overflow-wrap: break-word;
+            margin-top: 4px;
+        }
+
+        .word-card .dict-label {
+            font-size: 0.7rem;
+            color: #0d6efd;
+            margin-top: 6px;
+        }
+
+        /* Неизвестные "словесные" символы */
+        .unknown-char {
+            display: inline-block;
+            margin: 4px;
+            padding: 8px 12px;
+            border-radius: 10px;
+            background-color: #fee2e2;
+            color: #991b1b;
+            font-size: 1.3rem;
+            font-weight: 600;
+            vertical-align: top;
+        }
+
+        .unknown-char .add-btn {
+            display: block;
+            font-size: 0.7rem;
+            margin-top: 4px;
+            font-weight: normal;
+        }
+
+        /* Разделители — обычный текст */
+        .separator-char {
+            display: inline-block;
+            padding: 8px 2px;
+            font-size: 1.3rem;
+            color: #6c757d;
+            vertical-align: top;
+        }
+
+        /* Подсветка искомого слова в примерах */
+        mark {
+            background-color: #fef08a;
+            padding: 0 2px;
+            border-radius: 3px;
+        }
+
+        /* Кнопки копирования 📋 */
+        .copy-btn {
+            opacity: 0.35;
+            border: none;
+            background: transparent;
+            font-size: 0.9rem;
+            transition: opacity 0.15s ease;
+            cursor: pointer;
+        }
+
+        .copy-btn:hover {
+            opacity: 1;
+        }
+
+        /* Блок записи слова из конкретного словаря */
+        .entry-block {
+            border-left: 4px solid #0d6efd;
+            background: #ffffff;
+            border-radius: 8px;
+            padding: 16px;
+            margin-bottom: 16px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+        }
+
+        .entry-block:nth-child(even) {
+            background: #f1f5f9;
+        }
+
+        /* Карточка статистики на главной странице */
+        .stats-card {
+            background: linear-gradient(135deg, #e0f2fe 0%, #f0fdf4 100%);
+            border-radius: 14px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+            padding: 20px;
+        }
+
+        .stats-icon {
+            font-size: 1.8rem;
+            color: #0d6efd;
+        }
+
+        .example-item {
+            padding: 10px 0;
+            border-bottom: 1px solid #e9ecef;
+        }
+
+        .example-item:last-child {
+            border-bottom: none;
+        }
+
+        /* Плавающая кнопка "Добавить слово" на странице результатов поиска —
+           остаётся видимой сбоку экрана при прокрутке страницы вниз. */
+        .floating-add-btn {
+            position: fixed;
+            right: 24px;
+            bottom: 90px;
+            width: 56px;
+            height: 56px;
+            border-radius: 50%;
+            background: #0d6efd;
+            color: #fff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.6rem;
+            text-decoration: none;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+            z-index: 1030;
+            transition: transform 0.15s ease, box-shadow 0.15s ease;
+        }
+
+        .floating-add-btn:hover {
+            transform: scale(1.08);
+            box-shadow: 0 6px 16px rgba(0, 0, 0, 0.35);
+            color: #fff;
+        }
+
+        @media (max-width: 576px) {
+            /* На маленьких экранах прижимаем кнопку чуть выше нижнего края */
+            .floating-add-btn {
+                right: 16px;
+                bottom: 20px;
+                width: 48px;
+                height: 48px;
+                font-size: 1.3rem;
+            }
+        }
+
+        /* Блок "Разбор по составу" на карточке слова — скромный, справочный,
+           не перетягивает внимание с основных определений. */
+        .decomposition-block {
+            font-size: 0.85rem;
+            color: #6c757d;
+            background: #f8f9fa;
+            border-radius: 8px;
+            padding: 10px 14px;
+            line-height: 1.9;
+        }
+
+        .decomp-item {
+            display: inline-block;
+            margin-right: 10px;
+            color: #495057;
+            text-decoration: none;
+            border-bottom: 1px dashed #adb5bd;
+        }
+
+        .decomp-item:hover {
+            color: #0d6efd;
+            border-bottom-color: #0d6efd;
+        }
+
+        .decomp-unknown {
+            display: inline-block;
+            margin-right: 10px;
+            color: #adb5bd;
+        }
+    </style>
+    {% block extra_head %}{% endblock %}
+</head>
+<body>
+<nav class="navbar navbar-expand-lg navbar-dark bg-dark mb-4">
+    <div class="container">
+        <a class="navbar-brand" href="{{ url_for('index') }}">Кітайскі слоўнічак</a>
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navMain">
+            <span class="navbar-toggler-icon"></span>
+        </button>
+        <div class="collapse navbar-collapse" id="navMain">
+            <ul class="navbar-nav ms-auto">
+                <li class="nav-item"><a class="nav-link" href="{{ url_for('index') }}">Пошук</a></li>
+                <li class="nav-item"><a class="nav-link" href="{{ url_for('words_list') }}">Усе словы</a></li>
+                <li class="nav-item"><a class="nav-link" href="{{ url_for('dictionaries_list') }}">Слоўнікі</a></li>
+                <li class="nav-item"><a class="nav-link" href="{{ url_for('import_dict') }}">Імпарт слоўніка</a></li>
+                <li class="nav-item"><a class="nav-link" href="{{ url_for('export_dict') }}">Экспарт слоўніка</a></li>
+                <li class="nav-item"><a class="nav-link" href="{{ url_for('import_examples') }}">Імпарт прыкладаў</a></li>
+            </ul>
+        </div>
+    </div>
+</nav>
+
+<div class="container pb-5">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            {% for category, message in messages %}
+                <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert">
+                    {{ message }}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+            {% endfor %}
+        {% endif %}
+    {% endwith %}
+
+    {% block content %}{% endblock %}
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+    // Общая функция копирования текста в буфер обмена
+    function copyToClipboard(text, btn) {
+        navigator.clipboard.writeText(text).then(function () {
+            const original = btn.innerHTML;
+            btn.innerHTML = "✅";
+            setTimeout(function () {
+                btn.innerHTML = original;
+            }, 1000);
+        });
+    }
+</script>
+{% block extra_scripts %}{% endblock %}
+</body>
+</html>
